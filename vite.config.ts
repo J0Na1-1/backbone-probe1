@@ -1,0 +1,39 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react-swc'
+import { fileURLToPath } from 'node:url'
+
+const base = process.env.VITE_BASE || '/'
+const publicOrigin = (process.env.VITE_PUBLIC_ORIGIN || '').replace(/\/+$/, '')
+const ogImageUrl = `${publicOrigin}${base.endsWith('/') ? base : `${base}/`}og-preview.jpg`
+
+export default defineConfig({
+  base,
+  plugins: [
+    react(),
+    {
+      name: 'backbone-og-image-url',
+      transformIndexHtml(html) {
+        return html.replace(/__OG_IMAGE_URL__/g, ogImageUrl)
+      },
+    },
+  ],
+  build: {
+    rollupOptions: {
+      input: {
+        main: 'index.html',
+        map: 'map.html',
+      },
+    },
+  },
+  resolve: {
+    alias: {
+      // Ran 主题组件用 @/ 引用自身目录（原版 Komari 路径约定）
+      '@': fileURLToPath(new URL('./src/ran', import.meta.url)),
+    },
+  },
+  server: {
+    proxy: {
+      '/api': 'http://127.0.0.1:8787',
+    },
+  },
+})
